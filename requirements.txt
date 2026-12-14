@@ -1,0 +1,13 @@
+numpy>=2.0
+onnxruntime>=1.18
+tokenizers>=0.20
+huggingface_hub>=0.26
+fastapi>=0.110
+uvicorn>=0.30
+PyMuPDF>=1.24
+openpyxl>=3.1
+beautifulsoup4>=4.12
+pillow>=10.0
+
+# Optional: Arabic speech-to-text for audio files
+faster-whisper>=1.0
