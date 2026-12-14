@@ -24,7 +24,14 @@ ARCHIVE_URL = os.environ.get(
     "RAG_OLLAMA_ARCHIVE",
     "https://github.com/ollama/ollama/releases/latest/download/ollama-windows-amd64.zip",
 )
-DEFAULT_MODEL = os.environ.get("RAG_LLM_MODEL") or "qwen2.5:1.5b"
+try:
+    from . import settings as _settings
+
+    _SAVED_MODEL = _settings.get().get("llm_model")
+except Exception:
+    _SAVED_MODEL = None
+
+DEFAULT_MODEL = os.environ.get("RAG_LLM_MODEL") or _SAVED_MODEL or "qwen2.5:1.5b"
 
 # Tiers, lightest first. Download size and the RAM the model needs next to the
 # rest of the app; the laptop here has 15.7 GB, so the 3B tier is comfortable.
@@ -276,6 +283,15 @@ def run_setup(model: str = DEFAULT_MODEL) -> None:
         os.environ["RAG_LLM_BASE_URL"] = SERVER
         os.environ["RAG_LLM_MODEL"] = model
         get_llm().detect(force=True)
+        try:
+            from . import settings as _settings
+
+            patch = {"llm_model": model}
+            if model in MODELS:
+                patch["llm_tier"] = model
+            _settings.update(patch)
+        except Exception:
+            pass
         _update(stage="ready", percent=100, message="المساعد جاهز. اكتب سؤالك.", installed=True, error=None)
     except Exception as exc:
         _update(stage="error", error=str(exc), message=f"تعذر الإعداد: {exc}")
