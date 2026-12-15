@@ -813,6 +813,7 @@ async function saveSettings() {
     num_thread: Number($("setThreads").value),
     llm_tier: $("setTier").value
   };
+  if (settingsData.tiers && settingsData.tiers[body.llm_tier]) body.llm_model = body.llm_tier;
   try {
     await api("/api/settings", {
       method: "POST",
