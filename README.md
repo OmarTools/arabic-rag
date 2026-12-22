@@ -11,6 +11,8 @@
   <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/license-MIT-146b52"></a>
 </p>
 
+<p align="center"><a href="README.ar.md">العربية</a> · <b>English</b></p>
+
 > A personal assistant that reads **your** files (PDF, Word, Excel, text, images, audio)
 > and answers in Arabic or English, with sources. It runs on a normal CPU laptop:
 > one 118 MB embedding model, SQLite, and an optional 1–8B local language model.
@@ -19,8 +21,6 @@
 <p align="center">
   <img src="web/screenshot.png" alt="مساعدي screenshot" width="80%" />
 </p>
-
-> _Add a screenshot at `web/screenshot.png` for the hero image above._
 
 ---
 
