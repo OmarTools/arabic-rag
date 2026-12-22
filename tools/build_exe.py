@@ -2,9 +2,10 @@
 
     python tools/build_exe.py
 
-The program bundles Python, the app, the web page and the libraries. The search
-model (about 120 MB) downloads on the first run into ~/.arabic-rag.
-Speech-to-text (faster-whisper) is left out to keep the file small.
+The program bundles Python, the app, the web page and the libraries, including
+speech-to-text (faster-whisper). Models download on the first run into
+~/.arabic-rag: the search model (about 120 MB) at start, the speech model
+(about 480 MB) when you first add an audio file.
 """
 
 from __future__ import annotations
@@ -61,11 +62,13 @@ def main() -> int:
         "uvicorn",
         "--collect-submodules",
         "huggingface_hub",
-        "--exclude-module",
+        "--collect-all",
         "faster_whisper",
-        "--exclude-module",
+        "--collect-binaries",
         "ctranslate2",
-        "--exclude-module",
+        "--hidden-import",
+        "ctranslate2",
+        "--collect-binaries",
         "av",
         "--exclude-module",
         "torch",

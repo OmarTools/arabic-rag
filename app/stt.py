@@ -38,6 +38,30 @@ def _stamp(seconds: float) -> str:
     return f"{minutes:02d}:{seconds:02d}"
 
 
+def _decode_audio(path: str):
+    """Decode any audio file to 16 kHz mono float32 with PyAV.
+
+    faster-whisper's own decoder calls av.open(metadata_errors=...), which some
+    PyAV versions reject. This fallback uses the basic open() call instead.
+    """
+    import av
+    import numpy as np
+
+    resampler = av.AudioResampler(format="s16", layout="mono", rate=16000)
+    chunks = []
+    with av.open(path, mode="r") as container:
+        stream = container.streams.audio[0]
+        for frame in container.decode(stream):
+            for piece in resampler.resample(frame):
+                chunks.append(piece.to_ndarray())
+        for piece in resampler.resample(None):
+            chunks.append(piece.to_ndarray())
+    if not chunks:
+        return np.zeros(0, dtype=np.float32)
+    pcm = np.concatenate([chunk.reshape(-1) for chunk in chunks]).astype(np.float32)
+    return pcm / 32768.0
+
+
 def transcribe(data: bytes, filename: str):
     """Return Sections of roughly 45 seconds, with a timestamp reference."""
     import tempfile
@@ -51,7 +75,11 @@ def transcribe(data: bytes, filename: str):
         with os.fdopen(handle, "wb") as file:
             file.write(data)
         model = _load()
-        segments, _info = model.transcribe(str(path), language="ar", vad_filter=True, beam_size=1)
+        try:
+            segments, _info = model.transcribe(str(path), language="ar", vad_filter=True, beam_size=1)
+        except TypeError:
+            audio = _decode_audio(str(path))
+            segments, _info = model.transcribe(audio, language="ar", vad_filter=True, beam_size=1)
         sections: list[Section] = []
         buffer: list[str] = []
         start = 0.0

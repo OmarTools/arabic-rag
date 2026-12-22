@@ -48,7 +48,7 @@ double-click it, and wait. On the first run it downloads the search model (about
 then opens the page in your browser at `http://127.0.0.1:8077`.
 
 Your documents and settings live in `~/.arabic-rag`, so they stay between runs.
-The file has no speech-to-text; use Option B for audio files.
+The speech model (about 480 MB for "small") downloads the first time you add an audio file.
 
 ### Option B — from source (Python 3.10+)
 
