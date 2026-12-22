@@ -9,13 +9,26 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import sys
 import threading
 from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
 
-DATA_DIR = Path(os.environ.get("RAG_DATA_DIR") or (Path(__file__).resolve().parent.parent / "data"))
+
+def _data_dir() -> Path:
+    """Keep the library on disk. The single-file build uses the home folder,
+    because its own folder is temporary and removed when the app closes."""
+    override = os.environ.get("RAG_DATA_DIR")
+    if override:
+        return Path(override)
+    if getattr(sys, "frozen", False):
+        return Path.home() / ".arabic-rag" / "data"
+    return Path(__file__).resolve().parent.parent / "data"
+
+
+DATA_DIR = _data_dir()
 DB_PATH = DATA_DIR / "rag.db"
 
 _SCHEMA = """

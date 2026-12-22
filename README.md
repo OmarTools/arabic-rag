@@ -41,6 +41,17 @@
 
 ## 🚀 Quick start
 
+### Option A — one file (Windows, no Python needed)
+
+Download `arabic-rag.exe` from the [latest release](https://github.com/OmarTools/arabic-rag/releases/latest),
+double-click it, and wait. On the first run it downloads the search model (about 120 MB),
+then opens the page in your browser at `http://127.0.0.1:8077`.
+
+Your documents and settings live in `~/.arabic-rag`, so they stay between runs.
+The file has no speech-to-text; use Option B for audio files.
+
+### Option B — from source (Python 3.10+)
+
 ```bash
 pip install -r requirements.txt
 python -m app.setup_models      # downloads the embedding model, ~118 MB, once

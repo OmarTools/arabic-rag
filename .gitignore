@@ -22,3 +22,9 @@ Thumbs.db
 *.tmp
 .tmp-shot.png
 _check.js
+
+# Build output
+build/
+dist/
+*.spec
+web/icon.ico
