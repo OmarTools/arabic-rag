@@ -138,12 +138,14 @@ class CrossEncoder:
             import onnxruntime as ort
             from tokenizers import Tokenizer
 
+            from .hardware import onnx_providers
+
             options = ort.SessionOptions()
             options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
             options.intra_op_num_threads = max(1, (os.cpu_count() or 4) // 2)
             options.inter_op_num_threads = 1
             self._session = ort.InferenceSession(
-                str(ONNX_PATH), sess_options=options, providers=["CPUExecutionProvider"]
+                str(ONNX_PATH), sess_options=options, providers=onnx_providers(ort)
             )
             tokenizer = Tokenizer.from_file(str(TOKENIZER_PATH))
             tokenizer.enable_truncation(max_length=MAX_LEN)
@@ -177,6 +179,13 @@ def _encoder() -> CrossEncoder:
         if _ENCODER is None:
             _ENCODER = CrossEncoder()
     return _ENCODER
+
+
+def reset() -> None:
+    """Drop the loaded session, so the next call reloads it on the chosen device."""
+    global _ENCODER
+    with _ENCODER_LOCK:
+        _ENCODER = None
 
 
 # --------------------------------------------------------------------------

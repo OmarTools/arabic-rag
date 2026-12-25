@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
 
-from . import downloads, embedder, ocr, ollama_setup, rag, rerank, settings, store
+from . import downloads, embedder, hardware, ocr, ollama_setup, rag, rerank, settings, store
 from .ingest import ingest_bytes, ingest_text
 from .llm import get_llm
 
@@ -55,6 +55,7 @@ class SettingsBody(BaseModel):
     llm_model: str | None = None
     num_ctx: int | None = None
     num_thread: int | None = None
+    device: str | None = None
 
 
 class DownloadBody(BaseModel):
@@ -88,6 +89,7 @@ async def status() -> dict:
         "reranker": rerank.status(),
         "downloads": downloads.state(),
         "settings": settings.get(),
+        "hardware": hardware.status(),
     }
 
 
@@ -101,16 +103,25 @@ async def get_settings() -> dict:
         "reranker_ready": rerank.available(),
         "embedder_downloaded": embedder.ONNX_PATH.exists(),
         "llm": get_llm().info(),
+        "devices": hardware.DEVICES,
+        "hardware": hardware.status(),
     }
 
 
 @app.post("/api/settings")
 async def save_settings(body: SettingsBody) -> dict:
     patch = body.model_dump(exclude_none=True)
+    previous = settings.get().get("device")
     saved = settings.update(patch)
     if "llm_model" in patch:
         get_llm().detect(force=True)
-    return {"settings": saved, "reranker": rerank.status()}
+    if saved.get("device") != previous:
+        # Reload the ONNX models so they pick the new device; the search model
+        # warms again in the background. Speech-to-text stays on the CPU.
+        embedder.reset()
+        rerank.reset()
+        threading.Thread(target=embedder.warm, daemon=True).start()
+    return {"settings": saved, "reranker": rerank.status(), "hardware": hardware.status()}
 
 
 @app.post("/api/setup/models")

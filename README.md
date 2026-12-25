@@ -104,7 +104,15 @@ Press the ⚙ button in the top bar. Everything there is saved to
 | Context | the model's context window: 2048 to 16384 tokens |
 | Model | the language model tier, see below |
 | Threads | CPU threads for the model; 0 lets the runtime decide |
+| Device | `auto` (uses a good GPU when found), `gpu`, or `cpu` |
 | Downloads | embedder, cross-encoder and speech model, with a progress bar |
+
+The app looks for a real graphics card with at least 4 GB of memory (NVIDIA or
+AMD; integrated graphics with 2 GB are ignored). When it finds one, Ollama puts
+the language model on the GPU automatically. Choose `cpu` to keep it on the
+processor. The search and reranker models use a GPU only if you install
+`onnxruntime-gpu` or `onnxruntime-directml` in the source install; speech-to-text
+stays on the CPU. The page shows the active device in the top bar.
 
 The cross-encoder is `Xenova/bge-reranker-base` in int8 ONNX, about 279 MB and
 multilingual, so Arabic works. It loads only when you choose `model`; without the

@@ -85,12 +85,14 @@ class Embedder:
             import onnxruntime as ort
             from tokenizers import Tokenizer
 
+            from .hardware import onnx_providers
+
             options = ort.SessionOptions()
             options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
             options.intra_op_num_threads = max(1, (os.cpu_count() or 4) // 2)
             options.inter_op_num_threads = 1
             session = ort.InferenceSession(
-                str(ONNX_PATH), sess_options=options, providers=["CPUExecutionProvider"]
+                str(ONNX_PATH), sess_options=options, providers=onnx_providers(ort)
             )
             tokenizer = Tokenizer.from_file(str(TOKENIZER_PATH))
             tokenizer.enable_truncation(max_length=MAX_LEN)
@@ -133,6 +135,13 @@ def get_embedder() -> Embedder:
     return _EMBEDDER
 
 
+def reset() -> None:
+    """Drop the loaded session, so the next call reloads it on the chosen device."""
+    global _EMBEDDER
+    with _EMBEDDER_LOCK:
+        _EMBEDDER = None
+
+
 def warm() -> None:
     """Try to load the model in the background; ignore a missing download."""
     embedder = get_embedder()
@@ -144,10 +153,17 @@ def warm() -> None:
 
 def status() -> dict:
     embedder = get_embedder()
+    try:
+        from .hardware import effective_device
+
+        device = effective_device()
+    except Exception:
+        device = "cpu"
     return {
         "ready": embedder.ready,
         "model": REPO,
         "dim": embedder.dim,
         "path": str(MODEL_DIR),
         "error": embedder.error,
+        "device": device,
     }

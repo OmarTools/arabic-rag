@@ -300,6 +300,12 @@
     <div class="stack"><button class="ghost" id="rerankDownload" hidden>تنزيل نموذج الترتيب (279 م.ب)</button></div>
   </div>
 
+  <div class="field">
+    <label for="setDevice">جهاز التشغيل</label>
+    <select id="setDevice"></select>
+    <div class="hint" id="deviceHint"></div>
+  </div>
+
   <div class="field two">
     <div>
       <label for="setK">عدد المقاطع</label>
@@ -395,6 +401,14 @@ async function refreshStatus() {
       title: llm.ready ? `${llm.kind} · ${llm.base}` : (llm.error || "")
     });
     chips.push({ text: `${status.store.chunks} مقطع`, cls: "", title: status.store.db });
+    const hw = status.hardware;
+    if (hw) {
+      chips.push({
+        text: hw.effective === "gpu" ? `GPU: ${hw.name}` : "CPU",
+        cls: hw.effective === "gpu" ? "ok" : "",
+        title: hw.note || ""
+      });
+    }
     const rank = status.reranker;
     if (rank) {
       chips.push({
@@ -785,6 +799,11 @@ async function openSettings() {
     const current = data.settings || {};
     fillSelect($("setRerank"), data.rerank_modes, current.reranker);
     fillSelect($("setTier"), data.tiers, current.llm_tier);
+    fillSelect($("setDevice"), data.devices || {}, current.device || "auto");
+    const hw = data.hardware || {};
+    const deviceHint = $("deviceHint");
+    deviceHint.textContent = hw.note || "";
+    deviceHint.classList.toggle("ok", hw.effective === "gpu");
     $("setK").value = String(current.top_k || 6);
     $("setCtx").value = String(current.num_ctx || 4096);
     $("setThreads").value = String(current.num_thread || 0);
@@ -811,6 +830,7 @@ async function saveSettings() {
     top_k: Number($("setK").value),
     num_ctx: Number($("setCtx").value),
     num_thread: Number($("setThreads").value),
+    device: $("setDevice").value,
     llm_tier: $("setTier").value
   };
   if (settingsData.tiers && settingsData.tiers[body.llm_tier]) body.llm_model = body.llm_tier;

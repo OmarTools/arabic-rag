@@ -139,6 +139,9 @@ class LLM:
         options = {"temperature": temperature, "num_ctx": self._num_ctx(), "num_predict": max_tokens}
         if self._num_thread():
             options["num_thread"] = self._num_thread()
+        gpu_layers = self._num_gpu()
+        if gpu_layers is not None:
+            options["num_gpu"] = gpu_layers
 
         if self.kind == "ollama":
             payload = {
@@ -232,9 +235,34 @@ class LLM:
         except Exception:
             return 0
 
+    @staticmethod
+    def _num_gpu() -> int | None:
+        """0 sends every layer to the CPU. None lets Ollama use the GPU if it can."""
+        try:
+            from . import hardware
+
+            return None if hardware.effective_device() == "gpu" else 0
+        except Exception:
+            return None
+
     def info(self) -> dict:
         self.detect()
-        return {"ready": self.ready, "kind": self.kind, "model": self.model, "base": self.base, "error": self.error}
+        try:
+            from . import hardware
+
+            device = hardware.effective_device()
+            gpu = hardware.status()["name"] if device == "gpu" else ""
+        except Exception:
+            device, gpu = "cpu", ""
+        return {
+            "ready": self.ready,
+            "kind": self.kind,
+            "model": self.model,
+            "base": self.base,
+            "error": self.error,
+            "device": device,
+            "gpu": gpu,
+        }
 
 
 _LLM: LLM | None = None

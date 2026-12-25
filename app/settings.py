@@ -22,7 +22,10 @@ DEFAULTS = {
     "llm_model": "",  # exact model name, empty means pick one
     "num_ctx": 4096,  # context window for the local model
     "num_thread": 0,  # CPU threads for the model, 0 means auto
+    "device": "auto",  # auto | gpu | cpu
 }
+
+DEVICES = ("auto", "gpu", "cpu")
 
 RERANKERS = ("off", "fast", "model")
 NUM_CTX_CHOICES = (2048, 4096, 8192, 8192 * 2, 8192 * 4)
@@ -74,6 +77,10 @@ def _clean(raw: dict, base: dict) -> dict:
     value = raw.get("num_thread", out["num_thread"])
     if isinstance(value, (int, float)):
         out["num_thread"] = max(0, min(int(value), 64))
+
+    value = raw.get("device", out["device"])
+    if isinstance(value, str) and value in DEVICES:
+        out["device"] = value
 
     return out
 
